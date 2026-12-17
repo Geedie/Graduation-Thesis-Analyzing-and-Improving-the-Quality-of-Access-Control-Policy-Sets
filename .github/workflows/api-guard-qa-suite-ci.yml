@@ -1,0 +1,39 @@
+name: API-Guard QA Suite CI (TypeScript + PactV4 + OWASP + MCP + k6 + ZAP)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Project_Ca_Nhan/api-guard-qa-suite/**"
+      - ".github/workflows/api-guard-qa-suite-ci.yml"
+  pull_request:
+    paths:
+      - "Project_Ca_Nhan/api-guard-qa-suite/**"
+
+jobs:
+  multi-gate-qa:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Project_Ca_Nhan/api-guard-qa-suite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run test:all
+      - name: Run Grafana k6 Smoke SLO Gate
+        uses: grafana/setup-k6-action@v1
+      - run: |
+          ALLOW_VULN_SIMULATION=false npx tsx sut/server.ts &
+          SUT_PID=$!
+          sleep 2
+          k6 run performance/smoke-slo.k6.ts
+          kill $SUT_PID || true
+      - name: Upload QA Gate & Allure Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-guard-qa-artifacts
+          path: Project_Ca_Nhan/api-guard-qa-suite/reports/

@@ -1,0 +1,43 @@
+name: T-APIT EvalBench CI (Python + Testcontainers + Cross-Project Certifier)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Project_Ca_Nhan/t-apit-evalbench/**"
+      - ".github/workflows/t-apit-evalbench-ci.yml"
+  pull_request:
+    paths:
+      - "Project_Ca_Nhan/t-apit-evalbench/**"
+
+jobs:
+  evalbench-docker-gate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Project_Ca_Nhan/t-apit-evalbench
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies with Docker/Testcontainers extras
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[docker]"
+      - name: Run full pytest suite (Unit, 12-Fault OES, PetClinic, Schemathesis, Cross-Project Certifier)
+        env:
+          EVALBENCH_DB_MODE: testcontainers
+        run: pytest -v --alluredir=reports/allure-results
+      - name: Run T-APIT EvalBench (k=5) & enforce Quality Gate
+        run: python -m evalbench.cli run --provider replay --runs 5 --output reports --enforce-gate
+      - name: Certify Project 02 Playwright TypeScript Suite
+        run: python -m evalbench.cli certify-playwright --suite-dir ../api-guard-qa-suite/tests --output ../reports
+      - name: Upload Benchmark, Charts & Allure Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t-apit-evalbench-artifacts
+          path: |
+            Project_Ca_Nhan/t-apit-evalbench/reports/
+            Project_Ca_Nhan/reports/
