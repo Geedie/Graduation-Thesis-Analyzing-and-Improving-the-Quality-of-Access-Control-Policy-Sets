@@ -1,0 +1,26 @@
+﻿# Agent-local files
+/.agents/
+/.agent/
+
+# Multi-AI sandbox & read-only references
+/_ai/sandbox/
+/references/
+
+# Environment & secrets
+.env
+.env.*
+
+# Tooling, Python & OS artifacts
+/.pdf-tools/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+.DS_Store
+Thumbs.db
